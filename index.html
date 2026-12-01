@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b261b" />
+  <title>Kalendarz Mikołajkowy dla Ani</title>
+
+  <!-- Google Fonts with latin-ext for crisp Polish diacritics (ą, ć, ę, ł, ń, ó, ś, ź, ż) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap&subset=latin,latin-ext" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            pine: {
+              deep: '#0c291e',
+              mid: '#123829',
+              light: '#194a36',
+            },
+            gold: {
+              antique: '#d4af37',
+              light: '#f3e5ab',
+              dark: '#a6821c',
+            },
+            crimson: {
+              velvet: '#8b1e2b',
+              deep: '#63121c',
+            },
+            parchment: {
+              cream: '#fdf8ee',
+              warm: '#f6ebd4',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Safe-area variables for iPhone notch and home indicator */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% 24%, rgba(212, 175, 55, 0.16) 0%, rgba(139, 30, 43, 0.10) 32%, transparent 62%),
+        radial-gradient(circle at 50% 0%, #174936 0%, #0b261b 52%, #05130d 100%);
+      color: #fdf8ee;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Twinkling String Lights & Background Stars */
+    @keyframes bulbTwinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+
+    .fairy-bulb {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: bulbTwinkle 2.4s infinite ease-in-out;
+    }
+
+    @keyframes starPulse {
+      0%, 100% { opacity: 0.25; transform: scale(0.9); }
+      50% { opacity: 0.9; transform: scale(1.15); }
+    }
+
+    .bg-star {
+      position: fixed;
+      border-radius: 9999px;
+      background: #f3e5ab;
+      pointer-events: none;
+      z-index: 0;
+      animation: starPulse 3.5s infinite ease-in-out;
+    }
+
+    /* Subtle Falling Snowflakes */
+    .snowflake {
+      position: fixed;
+      top: -20px;
+      color: rgba(253, 248, 238, 0.42);
+      user-select: none;
+      pointer-events: none;
+      z-index: 2;
+      animation-name: fall, sway;
+      animation-timing-function: linear, ease-in-out;
+      animation-iteration-count: infinite, infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-20px); }
+      100% { transform: translateY(105dvh); }
+    }
+
+    @keyframes sway {
+      0%, 100% { margin-left: 0px; }
+      50% { margin-left: 22px; }
+    }
+
+    /* Physical Adventskalender Chalet Frame */
+    .chalet-body {
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 14px
+        ),
+        linear-gradient(180deg, #153c2c 0%, #0d281d 55%, #091d15 100%);
+      box-shadow:
+        0 22px 50px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(243, 229, 171, 0.35),
+        inset 0 0 28px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Door Card Styling, Perforated Edge & Paper Hinge */
+    .door-card {
+      perspective: 1000px;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+
+    .door-card::before {
+      content: "";
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 4px;
+      width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(243, 229, 171, 0.35), rgba(0, 0, 0, 0.45));
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .door-card:active {
+      transform: scale(0.96);
+    }
+
+    .door-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+
+    .door-card.opening .door-inner {
+      transform: rotateY(-18deg) scale(1.03);
+    }
+
+    /* Horizontal Shake for Locked Doors */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-7px) rotate(-1.5deg); }
+      36% { transform: translateX(7px) rotate(1.5deg); }
+      54% { transform: translateX(-5px) rotate(-1deg); }
+      72% { transform: translateX(5px) rotate(1deg); }
+      90% { transform: translateX(-2px); }
+    }
+
+    .shake-locked {
+      animation: gentleShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Soft Golden Pulse for Today's Unopened Window */
+    @keyframes goldGlow {
+      0%, 100% { box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.55), 0 8px 22px rgba(212, 175, 55, 0.22); }
+      50% { box-shadow: 0 0 0 2px rgba(243, 229, 171, 0.9), 0 10px 28px rgba(212, 175, 55, 0.42); }
+    }
+
+    .today-highlight {
+      animation: goldGlow 2.8s infinite ease-in-out;
+    }
+
+    /* Modal Backdrop & Card Transition */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .modal-backdrop.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      transform: translateY(24px) scale(0.95);
+      opacity: 0;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .modal-backdrop.active .modal-sheet {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Toast Notification Transition */
+    .toast-banner {
+      transform: translate(-50%, -130%);
+      opacity: 0;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .toast-banner.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-gold-antique selection:text-pine-deep">
+
+  <!-- Twinkling Stars & Draped Christmas Fairy Lights -->
+  <div id="stars-layer" aria-hidden="true"></div>
+  <div class="pointer-events-none fixed top-0 left-0 right-0 z-10 overflow-hidden" aria-hidden="true">
+    <svg class="mx-auto w-full max-w-[520px] h-14" viewBox="0 0 520 56" fill="none" preserveAspectRatio="none">
+      <!-- Draped Garland Wire -->
+      <path d="M-10 6 Q 130 34, 260 12 Q 390 34, 530 6" stroke="#1f4d3a" stroke-width="2.5" />
+      <path d="M-10 6 Q 130 34, 260 12 Q 390 34, 530 6" stroke="#d4af37" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 4" />
+      <!-- Glowing Bulbs -->
+      <g class="fairy-bulb" style="animation-delay: 0.1s">
+        <circle cx="42" cy="17" r="7" fill="#f3e5ab" fill-opacity="0.25" />
+        <ellipse cx="42" cy="17" rx="3.2" ry="4.6" fill="#ffd86b" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 0.6s">
+        <circle cx="94" cy="23" r="7" fill="#e63946" fill-opacity="0.28" />
+        <ellipse cx="94" cy="23" rx="3.2" ry="4.6" fill="#ff5a67" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 1.1s">
+        <circle cx="148" cy="23" r="7" fill="#f3e5ab" fill-opacity="0.25" />
+        <ellipse cx="148" cy="23" rx="3.2" ry="4.6" fill="#ffd86b" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 0.3s">
+        <circle cx="204" cy="17" r="7" fill="#52b788" fill-opacity="0.28" />
+        <ellipse cx="204" cy="17" rx="3.2" ry="4.6" fill="#74c69d" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 0.9s">
+        <circle cx="260" cy="14" r="8" fill="#f3e5ab" fill-opacity="0.32" />
+        <ellipse cx="260" cy="14" rx="3.5" ry="5" fill="#fff1a8" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 1.4s">
+        <circle cx="316" cy="17" r="7" fill="#e63946" fill-opacity="0.28" />
+        <ellipse cx="316" cy="17" rx="3.2" ry="4.6" fill="#ff5a67" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 0.4s">
+        <circle cx="372" cy="23" r="7" fill="#f3e5ab" fill-opacity="0.25" />
+        <ellipse cx="372" cy="23" rx="3.2" ry="4.6" fill="#ffd86b" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 1.2s">
+        <circle cx="426" cy="23" r="7" fill="#52b788" fill-opacity="0.28" />
+        <ellipse cx="426" cy="23" rx="3.2" ry="4.6" fill="#74c69d" />
+      </g>
+      <g class="fairy-bulb" style="animation-delay: 0.7s">
+        <circle cx="478" cy="17" r="7" fill="#e63946" fill-opacity="0.28" />
+        <ellipse cx="478" cy="17" rx="3.2" ry="4.6" fill="#ff5a67" />
+      </g>
+    </svg>
+  </div>
+
+  <!-- Snowy Pine Forest Silhouette Along Bottom -->
+  <div class="pointer-events-none fixed bottom-0 left-0 right-0 z-0 overflow-hidden" aria-hidden="true">
+    <svg class="w-full h-24 sm:h-28" viewBox="0 0 440 110" preserveAspectRatio="none">
+      <!-- Distant Mist Trees -->
+      <path d="M0 110 L0 78 L18 52 L34 76 L54 44 L76 78 L98 48 L120 80 L146 42 L172 78 L198 50 L224 80 L250 40 L278 78 L304 48 L330 80 L356 44 L384 78 L410 50 L440 80 L440 110 Z" fill="#081f16" opacity="0.85" />
+      <!-- Foreground Evergreen Silhouettes -->
+      <path d="M-10 110 L15 62 L38 110 Z M28 110 L58 50 L88 110 Z M78 110 L105 66 L132 110 Z M312 110 L340 62 L368 110 Z M354 110 L386 48 L418 110 Z M404 110 L428 66 L452 110 Z" fill="#04100b" />
+      <!-- Soft Snow Drift -->
+      <path d="M0 98 Q 110 88, 220 96 Q 330 104, 440 93 L 440 110 L 0 110 Z" fill="#fdf8ee" fill-opacity="0.09" />
+    </svg>
+  </div>
+
+  <!-- Ambient Snow Container -->
+  <div id="snow-layer" aria-hidden="true"></div>
+
+  <!-- Playful "No Peeking" Toast Notification -->
+  <div id="peek-toast" role="alert" aria-live="polite"
+       class="toast-banner fixed top-0 left-1/2 z-50 w-[92%] max-w-[410px] mt-[calc(var(--sat)+12px)] rounded-2xl bg-crimson-velvet border border-gold-antique/70 px-4 py-3.5 shadow-2xl backdrop-blur-md">
+    <div class="flex items-start gap-3">
+      <span class="text-2xl leading-none mt-0.5" aria-hidden="true">🎅</span>
+      <div class="flex-1">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-gold-light/90 mb-0.5">Nie podglądamy!</p>
+        <p id="peek-toast-text" class="text-sm font-medium leading-snug text-parchment-cream"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Mobile-First App Shell -->
+  <main class="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[440px] flex-col justify-between px-4 pt-[calc(var(--sat)+26px)] pb-[calc(var(--sab)+14px)]">
+
+    <!-- Header Section -->
+    <header class="text-center">
+      <div class="inline-flex items-center gap-1.5 rounded-full border border-gold-antique/50 bg-crimson-deep/85 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-gold-light uppercase shadow-md backdrop-blur-sm">
+        <span>🎄</span>
+        <span id="countdown-pill">Odliczanie do Mikołajek</span>
+        <span>✨</span>
+      </div>
+
+      <h1 class="mt-2.5 font-serif text-[27px] sm:text-[31px] font-bold leading-tight tracking-tight text-parchment-cream drop-shadow">
+        Kalendarz Mikołajkowy
+        <span class="italic font-semibold text-gold-antique">dla Ani</span>
+      </h1>
+
+      <p class="mt-1 text-xs sm:text-[13px] font-medium text-parchment-cream/80">
+        Odliczanie do 6 grudnia • Codziennie mała niespodzianka
+      </p>
+    </header>
+
+    <!-- Physical Adventskalender Chalet House + 2x3 Doors Grid -->
+    <section aria-label="Okienka kalendarza" class="my-3 flex-1 flex flex-col justify-center">
+      <div class="w-full">
+        <!-- Pitched Roof Gable with North Star & Date Emblem -->
+        <div class="relative -mb-1 px-1" aria-hidden="true">
+          <svg class="w-full h-14 drop-shadow-[0_6px_12px_rgba(0,0,0,0.5)]" viewBox="0 0 400 58" preserveAspectRatio="none">
+            <!-- Roof Fill -->
+            <polygon points="200,4 396,56 4,56" fill="#63121c" />
+            <polygon points="200,11 382,56 18,56" fill="#133829" />
+            <!-- Gold Roof Trim -->
+            <polyline points="4,56 200,4 396,56" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            <polyline points="18,56 200,11 382,56" fill="none" stroke="#f3e5ab" stroke-opacity="0.45" stroke-width="1" />
+          </svg>
+          <!-- Center North Star & Date Label -->
+          <div class="pointer-events-none absolute inset-x-0 bottom-1.5 flex flex-col items-center">
+            <span class="text-lg leading-none drop-shadow-[0_0_8px_rgba(243,229,171,0.9)]">⭐</span>
+            <span class="mt-0.5 text-[10px] font-serif italic tracking-widest text-gold-light/90">1 — 6 Grudnia</span>
+          </div>
+        </div>
+
+        <!-- Chalet Box Frame -->
+        <div class="chalet-body relative rounded-b-3xl rounded-t-xl border-2 border-gold-antique/80 p-3.5 sm:p-4">
+          <!-- Inner Gold Filigree Frame -->
+          <div class="pointer-events-none absolute inset-1.5 rounded-b-[20px] rounded-t-lg border border-gold-antique/30"></div>
+
+          <div id="doors-grid" class="relative z-10 grid w-full grid-cols-2 gap-3 sm:gap-3.5">
+            <!-- Doors 1 to 6 rendered dynamically via JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Discreet Footer & Creator Preview Toggle -->
+    <footer class="pt-1 text-center">
+      <p class="text-[11px] text-parchment-cream/65">
+        Stworzone z miłością na Mikołajki 2026 ❤️
+      </p>
+      <div class="mt-1.5 flex items-center justify-center gap-2">
+        <button id="preview-toggle-btn" type="button"
+                class="rounded-full border border-gold-antique/30 bg-pine-mid/65 px-3 py-1 text-[10px] font-medium tracking-wide text-parchment-cream/65 transition hover:border-gold-antique/60 hover:text-gold-light">
+          Podgląd (Test): WYŁ.
+        </button>
+        <button id="reset-progress-btn" type="button"
+                class="hidden rounded-full border border-crimson-velvet/50 bg-crimson-deep/50 px-2.5 py-1 text-[10px] font-medium text-parchment-cream/75 transition hover:text-white">
+          Resetuj
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Cozy Parchment Reveal Modal -->
+  <div id="reveal-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"
+       class="modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-black/75 px-4 backdrop-blur-sm">
+    <div class="modal-sheet relative w-full max-w-[390px] overflow-hidden rounded-3xl border-2 border-gold-antique bg-parchment-cream p-6 text-pine-deep shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
+
+      <!-- Decorative Corner Flourishes -->
+      <div class="pointer-events-none absolute top-3 left-3 h-5 w-5 border-t-2 border-l-2 border-gold-antique/60 rounded-tl-md"></div>
+      <div class="pointer-events-none absolute top-3 right-3 h-5 w-5 border-t-2 border-r-2 border-gold-antique/60 rounded-tr-md"></div>
+      <div class="pointer-events-none absolute bottom-3 left-3 h-5 w-5 border-b-2 border-l-2 border-gold-antique/60 rounded-bl-md"></div>
+      <div class="pointer-events-none absolute bottom-3 right-3 h-5 w-5 border-b-2 border-r-2 border-gold-antique/60 rounded-br-md"></div>
+
+      <!-- Modal Content -->
+      <div class="text-center">
+        <span id="modal-date-badge"
+              class="inline-block rounded-full bg-crimson-velvet px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-parchment-cream shadow-sm">
+          1 grudnia
+        </span>
+
+        <div id="modal-icon" class="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gold-antique/50 bg-parchment-warm text-4xl shadow-inner">
+          🎁
+        </div>
+
+        <h2 id="modal-title" class="mt-4 font-serif text-2xl font-bold leading-snug text-pine-deep">
+          Tytuł niespodzianki
+        </h2>
+
+        <div class="mx-auto my-3 h-px w-16 bg-gold-antique/60"></div>
+
+        <p id="modal-message" class="whitespace-pre-line text-[15px] leading-relaxed text-pine-deep/90 font-normal">
+          Treść wiadomości dla Ani...
+        </p>
+
+        <button id="modal-close-btn" type="button"
+                class="mt-6 w-full rounded-2xl bg-pine-deep py-3.5 text-sm font-semibold tracking-wide text-gold-light shadow-lg transition active:scale-[0.98] hover:bg-pine-mid border border-gold-antique/40">
+          Zamknij
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     *  KONFIGURACJA OKIENEK (EDYTUJ TUTAJ DZIEŃ PO DNIU!)
+     *  Każde okienko (1–6) ma:
+     *    - title:   Nagłówek wyświetlany po otwarciu
+     *    - icon:    Świąteczna ikona / emoji
+     *    - message: Treść wiadomości w języku polskim (użyj \n dla nowej linii)
+     * =========================================================================
+     */
+    const DAYS_CONFIG = {
+      1: {
+        title: "Początek odliczania!",
+        icon: "☕",
+        message: "Dzień dobry, Kochanie! ✨\n\nDzisiaj otwierasz pierwsze okienko naszego małego kalendarza.\n\nTwoja dzisiejsza niespodzianka: kupon na gorącą czekoladę lub ulubioną kawę przygotowaną przeze mnie prosto do łóżka!"
+      },
+      2: {
+        title: "Chwila słodkości",
+        icon: "🍫",
+        message: "Małe co nieco na osłodę zimowego dnia!\n\nZajrzyj do kieszeni swojego płaszcza (albo zapytaj swojego osobistego Mikołaja) — czeka tam na Ciebie coś pysznego."
+      },
+      3: {
+        title: "Wieczór kinowy",
+        icon: "🎬",
+        message: "Dziś wieczorem Ty wybierasz świąteczny film, a ja zajmuję się kocykiem, świeczkami i przekąskami.\n\nZero wymówek, pełen relaks!"
+      },
+      4: {
+        title: "Ciepły spacer",
+        icon: "🧣",
+        message: "Ubierz się ciepło! Idziemy razem na krótki wieczorny spacer podziwiać świąteczne światełka — z przystankiem na coś rozgrzewającego."
+      },
+      5: {
+        title: "Już jutro Mikołajki!",
+        icon: "✨",
+        message: "Jeszcze tylko jedna noc! Wyczyść ładnie buciki przed snem… bo Święty Mikołaj już jest bardzo blisko."
+      },
+      6: {
+        title: "Wesołych Mikołajek, Aniu!",
+        icon: "🎅",
+        message: "Nadszedł 6 grudnia! ❤️\n\nDziękuję, że jesteś i sprawiasz, że każdy dzień jest wyjątkowy. Czas na nasz prawdziwy prezent mikołajkowy — rozejrzyj się wokół albo podejdź po buziaka!"
+      }
+    };
+
+    /**
+     * Zabawne komunikaty, gdy Ania spróbuje otworzyć okienko z przyszłości.
+     * {day} zostanie automatycznie zastąpione numerem dnia.
+     */
+    const PEEKING_MESSAGES = [
+      "Hej, ciekawska! To okienko otworzy się dopiero {day} grudnia. Bez podglądania!",
+      "Cierpliwości, kochanie! Mikołaj jeszcze pakuje ten prezent. Wróć {day} grudnia!",
+      "Oj nie, nie! Kto podgląda przed czasem, dostaje rózgę zamiast prezentu!",
+      "Złapana na gorącym uczynku! To okienko jest zamknięte na cztery spusty do {day} grudnia.",
+      "Tylko bez oszukiwania! Elfy wszystko widzą — spróbuj ponownie {day} grudnia."
+    ];
+
+    // =========================================================================
+    //  LOGIKA APLIKACJI (NIE TRZEBA NIC ZMIENIAĆ PONIŻEJ)
+    // =========================================================================
+    const STORAGE_KEY = "ania_mikolajki_2026_opened";
+    let previewAllMode = false;
+    let toastTimeout = null;
+    let lastPeekIndex = -1;
+
+    // Pobierz aktualną datę w strefie czasowej Europe/Zurich (CET)
+    function getZurichDateParts() {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Zurich",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      const parts = formatter.formatToParts(now);
+      const map = {};
+      parts.forEach(p => { map[p.type] = p.value; });
+      return {
+        year: parseInt(map.year, 10),
+        month: parseInt(map.month, 10),
+        day: parseInt(map.day, 10)
+      };
+    }
+
+    // Zwraca maksymalny dostępny dzień (1..6) lub 0 przed grudniem 2026
+    function getUnlockedDayLimit() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const previewParam = parseInt(urlParams.get("preview"), 10);
+      if (!isNaN(previewParam) && previewParam >= 1 && previewParam <= 6) {
+        return previewParam;
+      }
+      if (previewAllMode) {
+        return 6;
+      }
+
+      const { year, month, day } = getZurichDateParts();
+      if (year > 2026) return 6;
+      if (year < 2026 || month < 12) return 0;
+      return Math.min(day, 6);
+    }
+
+    // Pobierz / zapisz listę otwartych okienek w localStorage
+    function getOpenedDays() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function markDayAsOpened(day) {
+      try {
+        const opened = new Set(getOpenedDays());
+        opened.add(day);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...opened]));
+      } catch (e) {
+        // Ignoruj błędy localStorage w trybie prywatnym
+      }
+    }
+
+    // Aktualizacja pigułki odliczającej dni do 6 grudnia
+    function updateCountdownPill() {
+      const pill = document.getElementById("countdown-pill");
+      const { year, month, day } = getZurichDateParts();
+
+      if (previewAllMode || new URLSearchParams(window.location.search).has("preview")) {
+        pill.textContent = "Tryb podglądu • Mikołajki 6 grudnia";
+        return;
+      }
+
+      if (year === 2026 && month === 12) {
+        if (day < 6) {
+          const left = 6 - day;
+          const word = left === 1 ? "dzień" : "dni";
+          pill.textContent = `Jeszcze ${left} ${word} do Mikołajek`;
+        } else if (day === 6) {
+          pill.textContent = "Dziś są Mikołajki! 🎉";
+        } else {
+          pill.textContent = "Mikołajki 2026 • Wszystkie okienka otwarte";
+        }
+      } else if (year < 2026 || (year === 2026 && month < 12)) {
+        pill.textContent = "Start już 1 grudnia!";
+      } else {
+        pill.textContent = "Wspomnienie Mikołajek 2026";
+      }
+    }
+
+    // Pokaż zabawny komunikat "nie podglądaj"
+    function showNoPeekingToast(day) {
+      const toast = document.getElementById("peek-toast");
+      const textEl = document.getElementById("peek-toast-text");
+
+      let idx = Math.floor(Math.random() * PEEKING_MESSAGES.length);
+      if (idx === lastPeekIndex && PEEKING_MESSAGES.length > 1) {
+        idx = (idx + 1) % PEEKING_MESSAGES.length;
+      }
+      lastPeekIndex = idx;
+
+      textEl.textContent = PEEKING_MESSAGES[idx].replace("{day}", day);
+
+      toast.classList.add("show");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3600);
+    }
+
+    // Otwórz modal z wiadomością dnia
+    function openDayModal(day) {
+      const config = DAYS_CONFIG[day];
+      if (!config) return;
+
+      document.getElementById("modal-date-badge").textContent =
+        day === 6 ? "6 grudnia • Mikołajki" : `${day} grudnia`;
+      document.getElementById("modal-icon").textContent = config.icon;
+      document.getElementById("modal-title").textContent = config.title;
+      document.getElementById("modal-message").textContent = config.message;
+
+      const modal = document.getElementById("reveal-modal");
+      modal.classList.add("active");
+    }
+
+    function closeDayModal() {
+      document.getElementById("reveal-modal").classList.remove("active");
+    }
+
+    // Renderowanie 6 świątecznych drzwiczek
+    function renderDoors() {
+      const grid = document.getElementById("doors-grid");
+      const maxUnlocked = getUnlockedDayLimit();
+      const openedDays = getOpenedDays();
+      const { year, month, day: todayNum } = getZurichDateParts();
+      const isDec2026 = year === 2026 && month === 12;
+
+      grid.innerHTML = "";
+
+      for (let day = 1; day <= 6; day++) {
+        const isUnlocked = day <= maxUnlocked;
+        const isOpened = openedDays.includes(day) && isUnlocked;
+        const isToday = isDec2026 && day === todayNum && !isOpened;
+        const isFinale = day === 6;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("aria-label", `${day} grudnia${isOpened ? " - otwarte" : isUnlocked ? " - gotowe do otwarcia" : " - zablokowane"}`);
+
+        // Bazowe style kafelka (wygląd perforowanych drzwiczek kalendarza)
+        let cardClasses = "door-card group relative flex flex-col items-center justify-between rounded-xl p-3 sm:p-3.5 text-center select-none min-h-[118px] sm:min-h-[130px] ";
+
+        if (isFinale) {
+          cardClasses += isUnlocked
+            ? "bg-gradient-to-br from-crimson-velvet via-[#751622] to-crimson-deep border-2 border-gold-antique shadow-[0_10px_25px_rgba(0,0,0,0.45)] "
+            : "bg-gradient-to-br from-crimson-deep/85 to-[#3d0b12]/95 border border-gold-antique/50 opacity-95 ";
+        } else if (isOpened) {
+          cardClasses += "bg-gradient-to-b from-[#091f16] to-[#06150f] border border-gold-antique/60 shadow-[inset_0_3px_10px_rgba(0,0,0,0.65)] ";
+        } else if (isUnlocked) {
+          cardClasses += "bg-gradient-to-b from-pine-light to-pine-deep border-2 border-gold-antique shadow-lg ";
+        } else {
+          cardClasses += "bg-pine-mid/75 border border-gold-antique/30 opacity-90 ";
+        }
+
+        if (isToday) {
+          cardClasses += "today-highlight ";
+        }
+
+        btn.className = cardClasses;
+
+        // Górna odznaka (korona dla 6 grudnia lub status)
+        let topBadgeHTML = "";
+        if (isFinale) {
+          topBadgeHTML = `<span class="inline-flex items-center gap-1 rounded-full bg-gold-antique/20 border border-gold-antique/60 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gold-light">👑 Mikołajki</span>`;
+        } else if (isOpened) {
+          topBadgeHTML = `<span class="inline-flex items-center gap-1 rounded-full bg-gold-antique/20 px-2 py-0.5 text-[10px] font-semibold text-gold-light">Otwarte ✓</span>`;
+        } else if (isUnlocked) {
+          topBadgeHTML = `<span class="inline-flex items-center gap-1 rounded-full bg-crimson-velvet px-2 py-0.5 text-[10px] font-semibold text-parchment-cream shadow-sm">Otwórz ✨</span>`;
+        } else {
+          topBadgeHTML = `<span class="text-xs text-parchment-cream/40" aria-hidden="true">🔒</span>`;
+        }
+
+        // Numer dnia + podpis miesiąca lub ikona po otwarciu
+        const numberColor = isFinale
+          ? "text-gold-light"
+          : isUnlocked
+          ? "text-gold-antique"
+          : "text-parchment-cream/55";
+
+        const subLabel = isOpened
+          ? DAYS_CONFIG[day].icon
+          : `${day} grudnia`;
+
+        btn.innerHTML = `
+          <div class="door-inner flex w-full h-full flex-col items-center justify-between rounded-lg border border-dashed ${isOpened ? "border-gold-antique/25" : "border-gold-antique/40"} px-2 py-1.5">
+            <div class="w-full flex justify-center min-h-[20px]">
+              ${topBadgeHTML}
+            </div>
+
+            <div class="my-1 font-serif text-4xl sm:text-[42px] font-bold leading-none ${numberColor} drop-shadow-sm">
+              ${day}
+            </div>
+
+            <div class="text-xs font-medium tracking-wide ${isOpened ? "text-lg leading-none" : "text-parchment-cream/85"}">
+              ${subLabel}
+            </div>
+          </div>
+        `;
+
+        // Obsługa kliknięcia / dotknięcia
+        btn.addEventListener("click", () => {
+          const currentMax = getUnlockedDayLimit();
+          if (day <= currentMax) {
+            btn.classList.add("opening");
+            markDayAsOpened(day);
+            setTimeout(() => {
+              btn.classList.remove("opening");
+              renderDoors();
+              openDayModal(day);
+            }, 220);
+          } else {
+            btn.classList.remove("shake-locked");
+            void btn.offsetWidth; // wymuś restart animacji CSS
+            btn.classList.add("shake-locked");
+            showNoPeekingToast(day);
+          }
+        });
+
+        grid.appendChild(btn);
+      }
+    }
+
+    // Generowanie delikatnych płatków śniegu oraz gwiazdek w tle
+    function createSnowflakes() {
+      const starsContainer = document.getElementById("stars-layer");
+      for (let s = 0; s < 26; s++) {
+        const star = document.createElement("span");
+        star.className = "bg-star";
+        const size = 1.5 + Math.random() * 2.5;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}vw`;
+        star.style.top = `${Math.random() * 68}vh`;
+        star.style.animationDelay = `${-(Math.random() * 4)}s`;
+        starsContainer.appendChild(star);
+      }
+
+      const container = document.getElementById("snow-layer");
+      const symbols = ["❄", "❅", "•"];
+      const count = 26;
+
+      for (let i = 0; i < count; i++) {
+        const flake = document.createElement("span");
+        flake.className = "snowflake";
+        flake.textContent = symbols[i % symbols.length];
+
+        const left = Math.random() * 100;
+        const size = 9 + Math.random() * 10;
+        const fallDuration = 9 + Math.random() * 11;
+        const swayDuration = 3 + Math.random() * 4;
+        const delay = -(Math.random() * 15);
+
+        flake.style.left = `${left}vw`;
+        flake.style.fontSize = `${size}px`;
+        flake.style.animationDuration = `${fallDuration}s, ${swayDuration}s`;
+        flake.style.animationDelay = `${delay}s, ${delay}s`;
+
+        container.appendChild(flake);
+      }
+    }
+
+    // Inicjalizacja po załadowaniu strony
+    window.addEventListener("DOMContentLoaded", () => {
+      createSnowflakes();
+      updateCountdownPill();
+      renderDoors();
+
+      // Zamykanie modala
+      document.getElementById("modal-close-btn").addEventListener("click", closeDayModal);
+      document.getElementById("reveal-modal").addEventListener("click", (e) => {
+        if (e.target.id === "reveal-modal") closeDayModal();
+      });
+
+      // Przełącznik trybu podglądu (do testowania wszystkich 6 okienek)
+      const previewBtn = document.getElementById("preview-toggle-btn");
+      const resetBtn = document.getElementById("reset-progress-btn");
+
+      previewBtn.addEventListener("click", () => {
+        previewAllMode = !previewAllMode;
+        previewBtn.textContent = previewAllMode
+          ? "Podgląd (Test): WŁ."
+          : "Podgląd (Test): WYŁ.";
+        previewBtn.classList.toggle("text-gold-light", previewAllMode);
+        previewBtn.classList.toggle("border-gold-antique/70", previewAllMode);
+        resetBtn.classList.toggle("hidden", !previewAllMode);
+        updateCountdownPill();
+        renderDoors();
+      });
+
+      resetBtn.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        renderDoors();
+      });
+    });
+  </script>
+</body>
+</html>
